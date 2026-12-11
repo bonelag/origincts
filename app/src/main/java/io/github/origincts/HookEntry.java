@@ -9,7 +9,7 @@ public final class HookEntry implements IXposedHookLoadPackage {
     static final String GOOGLE = "com.google.android.googlequicksearchbox";
     @Override public void handleLoadPackage(XC_LoadPackage.LoadPackageParam app) {
         if (Build.VERSION.SDK_INT != 35 && Build.VERSION.SDK_INT != 36) return;
-        log("v0.10.5 sdk=" + Build.VERSION.SDK_INT + " package=" + app.packageName + " process=" + app.processName);
+        log("v0.10.6 sdk=" + Build.VERSION.SDK_INT + " package=" + app.packageName + " process=" + app.processName);
         if ("android".equals(app.packageName)
                 && ("android".equals(app.processName) || "system_server".equals(app.processName))) {
             install("Settings", () -> HookSettings.install(app.classLoader, true));
@@ -22,15 +22,17 @@ public final class HookEntry implements IXposedHookLoadPackage {
             install("Settings", () -> HookSettings.install(app.classLoader, false));
             install("Bridge", () -> SystemUiBridge.install(app.classLoader));
             install("SystemUI Home", () -> HomeKeyHook.installSystemUi(app.classLoader));
-        } else if ("com.vivo.upslide".equals(app.packageName)
-                && "com.vivo.upslide".equals(app.processName)) {
+        } else if (BridgeContract.VIVO_UPSLIDE.equals(app.packageName)
+                && BridgeContract.VIVO_UPSLIDE.equals(app.processName)) {
             install("Settings", () -> HookSettings.install(app.classLoader, false));
             install("Gestures", () -> VivoGestureHook.install(app.classLoader));
-        } else if (GOOGLE.equals(app.packageName)
-                && (GOOGLE.equals(app.processName) || (GOOGLE + ":search").equals(app.processName)
-                || (GOOGLE + ":googleapp").equals(app.processName))) {
+        } else if (GOOGLE.equals(app.packageName)) {
             install("Settings", () -> HookSettings.install(app.classLoader, false));
-            install("Google", () -> GoogleHooks.install(app));
+            install("OverlayOpacity", () -> OverlayOpacityHook.installGoogle(app.classLoader));
+            if (GOOGLE.equals(app.processName) || (GOOGLE + ":search").equals(app.processName)
+                    || (GOOGLE + ":googleapp").equals(app.processName)) {
+                install("Google", () -> GoogleHooks.install(app));
+            }
         }
     }
     private interface Installer { void run() throws Throwable; }

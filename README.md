@@ -78,10 +78,11 @@ Launch **OriginCTS** from launcher or LSPosed module list:
 | Setting | Description |
 | :--- | :--- |
 | **Use OriginCTS** | Master switch to enable or disable all module hooks. |
-| **Circle to Search** | Enables long-press gesture on Home / navigation pill. |
-| **Gemini** | Enables 0.5s power button hold to summon Gemini. |
+| **Navigation bar hold** | Choose action for long-pressing Home / navigation bar (`Circle to Search`, `Gemini / Assistant`, or `Off`). |
+| **Power button hold** | Choose action for 0.5s power button hold (`Circle to Search`, `Gemini / Assistant`, or `Off`; duplicates allowed). |
 | **Voice Wakeup (Hey Google)** | Enables voice wakeup redirection and native hotword bypass. |
 | **Scroll and translate** | Enables full-page live translation in CTS. |
+| **Overlay opacity** | Adjusts Live Translate overlay opacity (10%–100%, default 80%) without modifying `Settings.Global`. |
 | **Voice Match Settings** | Shortcut directly into Google Assistant Voice Match enrollment. |
 | **Hide app icon** | Hides launcher icon (accessible anytime via LSPosed). |
 

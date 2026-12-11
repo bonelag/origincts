@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Binder;
+import android.os.Process;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
 
@@ -23,16 +24,22 @@ final class SystemUiPermission {
                         if (!(param.getThrowable() instanceof SecurityException)
                                 || !"startContextualSearch".equals(param.args[0])) return;
                         try {
+                            String operation = (String) param.args[0];
+                            if (CallerPolicy.allowsInternal(operation, Binder.getCallingPid(),
+                                    Process.myPid(), Binder.getCallingUid(), Process.SYSTEM_UID)) {
+                                param.setResult(null);
+                                return;
+                            }
                             Context context = (Context) XposedHelpers.callMethod(param.thisObject, "getContext");
                             PackageManager pm = context.getPackageManager();
                             String[] packages = pm.getPackagesForUid(Binder.getCallingUid());
                             // Reject unrelated UIDs before checking SystemUI's certificate.
-                            if (!CallerPolicy.allows((String) param.args[0], packages, true, true)) return;
+                            if (!CallerPolicy.allows(operation, packages, true, true)) return;
                             boolean signed = pm.checkSignatures("android", BridgeContract.SYSTEM_UI)
                                     == PackageManager.SIGNATURE_MATCH;
                             boolean system = (pm.getApplicationInfo(BridgeContract.SYSTEM_UI, 0).flags
                                     & ApplicationInfo.FLAG_SYSTEM) != 0;
-                            if (CallerPolicy.allows((String) param.args[0], packages, signed, system)) {
+                            if (CallerPolicy.allows(operation, packages, signed, system)) {
                                 param.setResult(null);
                             }
                         } catch (Throwable failure) {

@@ -19,14 +19,14 @@ public final class AboutActivity extends Activity {
         ui.divider(info);
         ui.row(info, "Built for OriginOS 5 and 6", "Android 15 / 16 · Current device: Android " + Build.VERSION.RELEASE);
         ui.divider(info);
-        ui.row(info, "Features", "Circle to Search, Scroll and translate, and Gemini (Power & Voice)");
+        ui.row(info, "Features", "Circle to Search, Scroll and translate, and Gemini / Assistant (Navigation, Power & Voice)");
         ui.section("Setup");
         LinearLayout setup = ui.card();
         ui.row(setup, "LSPosed", "Select System Framework, System UI, UpSlide and Google App.");
         ui.divider(setup);
         ui.row(setup, "Gemini", "Choose Google as your default digital assistant, then select Gemini in Google App. Keep holding Power to open the power menu.");
         ui.divider(setup);
-        ui.row(setup, "Changing settings", "Shortcuts use the new setting on the next gesture. Reopen Circle to Search after changing Scroll and translate.");
+        ui.row(setup, "Changing settings", "Shortcuts use the new setting on the next gesture. Reopen Circle to Search after changing Scroll and translate or overlay opacity.");
         ui.divider(setup);
         ui.row(setup, "Disabling OriginCTS", "The main switch turns off shortcuts, manual buttons and translation overrides. To remove framework hooks too, disable the module in LSPosed and restart using your usual procedure.");
         ui.section("License");

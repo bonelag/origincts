@@ -1,5 +1,6 @@
 package io.github.origincts;
 
+import android.os.Binder;
 import android.os.IBinder;
 import de.robv.android.xposed.XposedHelpers;
 
@@ -21,12 +22,17 @@ final class NativeLauncher {
         try {
             XposedHelpers.findMethodExact(manager.getClass(),
                     "startContextualSearchAsUser", int.class, int.class);
-            return () -> XposedHelpers.callMethod(
-                    manager, "startContextualSearchAsUser", entrypoint, user);
+            return () -> invokeCleared(() -> XposedHelpers.callMethod(
+                    manager, "startContextualSearchAsUser", entrypoint, user));
         } catch (NoSuchMethodError noUserVariant) {
             XposedHelpers.findMethodExact(manager.getClass(), "startContextualSearch", int.class);
             HookEntry.log("Using standard startContextualSearch(int) Binder API");
-            return () -> XposedHelpers.callMethod(manager, "startContextualSearch", entrypoint);
+            return () -> invokeCleared(() -> XposedHelpers.callMethod(manager, "startContextualSearch", entrypoint));
         }
+    }
+    private static void invokeCleared(Runnable call) {
+        long identity = Binder.clearCallingIdentity();
+        try { call.run(); }
+        finally { Binder.restoreCallingIdentity(identity); }
     }
 }

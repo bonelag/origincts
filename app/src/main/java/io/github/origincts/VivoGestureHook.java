@@ -72,7 +72,8 @@ final class VivoGestureHook {
                     y = event.getY();
                     float halfWidth = Math.min(view.getWidth() / 2f,
                             80 * view.getResources().getDisplayMetrics().density);
-                    route = gate.down(HookSettings.enabled(FeatureState.CTS) && event.getPointerCount() == 1
+                    route = gate.down(HookSettings.action(FeatureState.TRIGGER_NAV) != FeatureState.ACTION_NONE
+                            && event.getPointerCount() == 1
                             && event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
                             && Math.abs(x - view.getWidth() / 2f) <= halfWidth);
                     if (route == HoldGate.BUFFER) {

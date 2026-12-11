@@ -23,4 +23,16 @@ public class RootlessLauncherTest {
         assertTrue(bridge.contains("pm.checkPermission"));
         assertTrue(bridge.contains("isKeyguardLocked"));
     }
+    @Test public void appProcessClassesNeverReferenceXposedApi() throws Exception {
+        String[] appClasses = {
+                "MainActivity", "AboutActivity", "LaunchActivity", "SearchTile",
+                "SettingsProvider", "SettingsStore", "SettingsUi",
+                "NativeVoiceManager", "FeatureState", "BridgeContract"
+        };
+        for (String name : appClasses) {
+            String code = read(Path.of("src/main/java/io/github/origincts/" + name + ".java"));
+            assertFalse(name + " must not reference HookEntry", code.contains("HookEntry"));
+            assertFalse(name + " must not reference Xposed API", code.contains("de.robv.android.xposed"));
+        }
+    }
 }

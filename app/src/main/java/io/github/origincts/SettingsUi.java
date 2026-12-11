@@ -11,6 +11,7 @@ import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 /** Small Material-style screen primitives using the platform's accessible controls. */
@@ -106,6 +107,67 @@ final class SettingsUi {
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         parent.addView(row);
         return row;
+    }
+    TextView picker(LinearLayout parent, String title, String summary, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, dp(14), 0, dp(14));
+        row.setMinimumHeight(dp(72));
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(color(R.color.ripple)),
+                shape(R.color.surface, 8), null));
+        row.addView(text(title, 17, R.color.ink));
+        TextView detail = text(summary, 13, R.color.muted);
+        detail.setPadding(0, dp(4), 0, dp(8));
+        row.addView(detail);
+        TextView value = text("", 13, R.color.accent);
+        value.setTypeface(null, Typeface.BOLD);
+        value.setPadding(dp(10), dp(4), dp(10), dp(4));
+        value.setBackground(shape(R.color.accent_container, 8));
+        row.addView(value, new LinearLayout.LayoutParams(-2, -2));
+        row.setOnClickListener(click);
+        parent.addView(row);
+        return value;
+    }
+    static final class SliderControl {
+        final View row;
+        final TextView value;
+        final SeekBar seekBar;
+        SliderControl(View row, TextView value, SeekBar seekBar) {
+            this.row = row; this.value = value; this.seekBar = seekBar;
+        }
+    }
+    SliderControl slider(LinearLayout parent, String title, String summary, int min, int max) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, dp(14), 0, dp(14));
+        row.setMinimumHeight(dp(72));
+
+        LinearLayout header = new LinearLayout(activity);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(text(title, 17, R.color.ink), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView value = text("", 13, R.color.accent);
+        value.setTypeface(null, Typeface.BOLD);
+        value.setPadding(dp(10), dp(4), dp(10), dp(4));
+        value.setBackground(shape(R.color.accent_container, 8));
+        header.addView(value, new LinearLayout.LayoutParams(-2, -2));
+        row.addView(header);
+
+        TextView detail = text(summary, 13, R.color.muted);
+        detail.setPadding(0, dp(4), 0, dp(8));
+        row.addView(detail);
+
+        SeekBar bar = new SeekBar(activity);
+        bar.setMin(min);
+        bar.setMax(max);
+        bar.setMinimumHeight(dp(48));
+        bar.setPadding(dp(4), dp(8), dp(4), dp(4));
+        ColorStateList accent = ColorStateList.valueOf(color(R.color.accent));
+        bar.setProgressTintList(accent);
+        bar.setThumbTintList(accent);
+        row.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+
+        parent.addView(row);
+        return new SliderControl(row, value, bar);
     }
     void note(String message) {
         TextView note = text(message, 13, R.color.muted);

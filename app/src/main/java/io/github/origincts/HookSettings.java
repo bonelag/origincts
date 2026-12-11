@@ -24,16 +24,28 @@ final class HookSettings {
     private static volatile Context context;
     // Vivo's cached-app freezer can make the provider unreachable seconds after start, so an
     // unreadable provider must not disable features: keep the last known state and start permissive.
-    private static volatile int state = FeatureState.ALL;
+    private static volatile int state = FeatureState.DEFAULT;
     private static volatile boolean ready;
     private static volatile boolean reported;
 
     static boolean enabled(int feature) {
+        return FeatureState.enabled(currentState(), feature);
+    }
+    static int action(int trigger) {
+        return FeatureState.triggerAction(currentState(), trigger);
+    }
+    static int overlayOpacityPercent() {
+        return FeatureState.overlayOpacityPercent(currentState());
+    }
+    static float overlayOpacity() {
+        return FeatureState.overlayOpacity(currentState());
+    }
+    private static int currentState() {
         if (!ready) {
             long now = android.os.SystemClock.uptimeMillis();
             if (now >= retryAt) {
                 retryAt = now + 1000; // One attempt per second at most, even on an input callback.
-                Integer global = SettingsStore.readGlobal();
+                Integer global = SettingsStore.readGlobal(context);
                 if (global != null) {
                     state = global;
                     ready = true;
@@ -41,9 +53,8 @@ final class HookSettings {
                     refresh();
                 }
             }
-            if (!ready) return FeatureState.enabled(state, feature); // Permissive until proven otherwise.
         }
-        return FeatureState.enabled(state, feature);
+        return state;
     }
     static void install(ClassLoader loader, boolean system) {
         if (system) {
@@ -68,6 +79,11 @@ final class HookSettings {
     static synchronized void attach(Context app) {
         if (context != null) return;
         context = app.getApplicationContext() == null ? app : app.getApplicationContext();
+        Integer initial = SettingsStore.readGlobal(context);
+        if (initial != null) {
+            state = initial;
+            ready = true;
+        }
         try {
             // Settings.Global is served by system_server, so this observer survives the app being frozen.
             context.getContentResolver().registerContentObserver(
@@ -86,20 +102,22 @@ final class HookSettings {
         if (!loading.compareAndSet(false, true)) return;
         WORKER.execute(() -> {
             dirty.set(false);
-            Integer global = SettingsStore.readGlobal();
-            if (global != null) {
-                state = global;
-                ready = true;
-            }
-            try (Cursor cursor = context.getContentResolver().query(SettingsStore.URI, null, null, null, null)) {
-                if (cursor == null || !cursor.moveToFirst()) throw new IllegalStateException("Empty settings response");
-                state = cursor.getInt(0) & FeatureState.ALL;
-                ready = true;
-                reported = false;
-            } catch (Throwable failure) {
-                // The provider is unreachable while Vivo freezes the app; the Global copy is authoritative then.
-                retryAt = android.os.SystemClock.uptimeMillis() + 1000;
-                if (global == null) {
+            try {
+                Integer global = SettingsStore.readGlobal(context);
+                if (global != null) {
+                    state = global;
+                    ready = true;
+                    reported = false;
+                    return;
+                }
+                try (Cursor cursor = context.getContentResolver().query(SettingsStore.URI, null, null, null, null)) {
+                    if (cursor == null || !cursor.moveToFirst()) throw new IllegalStateException("Empty settings response");
+                    state = FeatureState.sanitize(cursor.getInt(0));
+                    ready = true;
+                    reported = false;
+                } catch (Throwable failure) {
+                    // The provider is unreachable while Vivo freezes the app; the Global copy is authoritative then.
+                    retryAt = android.os.SystemClock.uptimeMillis() + 1000;
                     ready = false;
                     if (!reported) {
                         reported = true;

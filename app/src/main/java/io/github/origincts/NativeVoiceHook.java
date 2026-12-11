@@ -1,5 +1,11 @@
 package io.github.origincts;
 
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.os.Binder;
+import android.os.Process;
+import java.lang.reflect.Method;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
 
@@ -42,6 +48,17 @@ final class NativeVoiceHook {
                     loader);
 
             try {
+                for (Method method : serviceStub.getDeclaredMethods()) {
+                    if ("getActiveServiceComponentName".equals(method.getName())
+                            || "showSessionForActiveService".equals(method.getName())) {
+                        HookSupport.deoptimize(method);
+                    }
+                }
+            } catch (Throwable t) {
+                HookEntry.log("Voice assistant deoptimize warning: " + t);
+            }
+
+            try {
                 XposedHelpers.findAndHookMethod(serviceStub, "enforceCallerAllowedToEnrollVoiceModel",
                         new XC_MethodHook() {
                             @Override
@@ -80,6 +97,37 @@ final class NativeVoiceHook {
                                     param.setResult(null);
                                 }
                             }
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam param) {
+                                if (!(param.getThrowable() instanceof SecurityException)) return;
+                                String perm = (String) param.args[0];
+                                if (CallerPolicy.allowsInternalAssistant(perm, Binder.getCallingPid(),
+                                        Process.myPid(), Binder.getCallingUid(), Process.SYSTEM_UID)) {
+                                    param.setResult(null);
+                                    return;
+                                }
+                                try {
+                                    Object outer = XposedHelpers.getObjectField(param.thisObject, "this$0");
+                                    Context context = (Context) XposedHelpers.callMethod(outer, "getContext");
+                                    PackageManager pm = context.getPackageManager();
+                                    String[] packages = pm.getPackagesForUid(Binder.getCallingUid());
+                                    if (!CallerPolicy.allowsAssistant(perm, packages, true, true)) return;
+                                    for (String pkg : packages) {
+                                        if (!BridgeContract.SYSTEM_UI.equals(pkg)
+                                                && !BridgeContract.VIVO_UPSLIDE.equals(pkg)) continue;
+                                        boolean signed = pm.checkSignatures("android", pkg)
+                                                == PackageManager.SIGNATURE_MATCH;
+                                        boolean system = (pm.getApplicationInfo(pkg, 0).flags
+                                                & ApplicationInfo.FLAG_SYSTEM) != 0;
+                                        if (signed && system) {
+                                            param.setResult(null);
+                                            return;
+                                        }
+                                    }
+                                } catch (Throwable failure) {
+                                    HookEntry.log("Assistant permission unchanged: " + failure);
+                                }
+                            }
                         });
             } catch (Throwable t) {
                 HookEntry.log("enforceCallingPermission hook warning: " + t);
@@ -101,6 +149,7 @@ final class NativeVoiceHook {
                 HookEntry.log("isCallerHoldingPermission hook warning: " + t);
             }
 
+            AssistantRecovery.install(loader, serviceStub);
             HookEntry.log("NativeVoiceHook installed in VoiceInteractionManagerService");
         } catch (Throwable failure) {
             HookEntry.log("NativeVoiceHook unavailable: " + failure);

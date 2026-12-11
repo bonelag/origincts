@@ -9,6 +9,7 @@ final class FrameworkHooks {
     static void install(ClassLoader loader) throws Exception {
         ProviderConfig.install(loader);
         CaptureExclusion.install(loader);
+        OverlayOpacityHook.installFramework(loader);
         NativeVoiceHook.install(loader);
         Class<?> server = XposedHelpers.findClass("com.android.server.SystemServer", loader);
         boolean foundBootCaller = false;

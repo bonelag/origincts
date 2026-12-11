@@ -38,6 +38,7 @@ final class CaptureExclusion {
                                     .getDeclaredMethod("setSkipScreenshot", boolean.class);
                             skip.setAccessible(true);
                             skip.invoke(window, true);
+                            OverlayOpacityHook.syncTrustedOverlay(window);
                             if (!reported) {
                                 reported = true;
                                 HookEntry.log("Live Translate overlay excluded from display capture");

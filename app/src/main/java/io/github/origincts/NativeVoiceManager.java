@@ -2,6 +2,7 @@ package io.github.origincts;
 
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import android.widget.Toast;
 
 final class NativeVoiceManager {
@@ -26,7 +27,7 @@ final class NativeVoiceManager {
                     }
                 }
             } catch (Throwable t) {
-                HookEntry.log("NativeVoiceManager error: " + t);
+                Log.w("OriginCTS", "NativeVoiceManager error: " + t);
             }
         }).start();
     }
